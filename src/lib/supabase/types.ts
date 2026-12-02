@@ -751,6 +751,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"support_requests": {
+                  Row: {
+                    "created_at": string,"email_status": string | null,"firm_id": string,"from_path": string | null,"id": string,"message": string,"subject": string,"user_agent": string | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email_status"?: string | null,"firm_id": string,"from_path"?: string | null,"id"?: string,"message": string,"subject": string,"user_agent"?: string | null,"user_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"email_status"?: string | null,"firm_id"?: string,"from_path"?: string | null,"id"?: string,"message"?: string,"subject"?: string,"user_agent"?: string | null,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "support_requests_firm_id_fkey"
+      columns: ["firm_id"]
+isOneToOne: false
+      referencedRelation: "firms"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "support_requests_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"time_entries": {
                   Row: {
                     "client_rate_snapshot": number | null,"cost_rate_snapshot": number | null,"created_at": string,"created_by": string | null,"firm_id": string,"hours": number,"id": string,"invoice_line_id": string | null,"note": string | null,"project_id": string,"timesheet_id": string,"updated_at": string,"work_date": string
@@ -1497,6 +1523,12 @@ isOneToOne: false
                            },
 "submit_timesheet":
 { Args: { "p_timesheet": string }; Returns: undefined
+                           },
+"support_request_create":
+{ Args: { "p_firm": string,"p_from_path": string,"p_message": string,"p_subject": string,"p_user_agent": string }; Returns: string
+                           },
+"support_request_finish":
+{ Args: { "p_id": string,"p_sent": boolean }; Returns: undefined
                            },
 "timesheet_entries":
 { Args: { "p_timesheet": string }; Returns: {
