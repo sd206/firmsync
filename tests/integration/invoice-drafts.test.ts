@@ -62,7 +62,13 @@ async function setFirmTax(firmId: string, tax: string) {
 async function createDraft(
   f: Firm,
   clientId: string,
-  opts: { start?: string; end?: string; consultants?: string[] | null; user?: TestUser } = {},
+  opts: {
+    start?: string
+    end?: string
+    consultants?: string[] | null
+    manualLines?: unknown
+    user?: TestUser
+  } = {},
 ) {
   return (opts.user ?? f.manager).db.rpc('create_invoice_draft', {
     p_firm: f.firmId,
@@ -71,7 +77,17 @@ async function createDraft(
     p_end: opts.end ?? END,
     p_template: await defaultTemplateId(f.firmId),
     p_consultants: opts.consultants ?? null,
+    ...(opts.manualLines === undefined ? {} : { p_manual_lines: opts.manualLines }),
   })
+}
+
+async function invoiceCount(firmId: string): Promise<number> {
+  const { count, error } = await adminDb()
+    .from('invoices')
+    .select('id', { count: 'exact', head: true })
+    .eq('firm_id', firmId)
+  if (error) throw new Error(`invoice count failed: ${error.message}`)
+  return count ?? 0
 }
 
 async function mustCreateDraft(f: Firm, clientId: string, opts: Parameters<typeof createDraft>[2] = {}) {
@@ -242,23 +258,22 @@ describe('create_invoice_draft', () => {
     expect((await lines(b)).map((l) => l.description)).toEqual(['Quiet Project'])
   })
 
-  it('uses firm currency, tax and payment terms; zero-line drafts are allowed', async () => {
+  it('uses firm currency, tax and payment terms', async () => {
     const f = await newFirm()
     const ids = await seedApprovedHours(f, { entries: [{ workDate: MON, hours: '1' }] })
     await adminDb()
       .from('firms')
       .update({ currency: 'EUR', default_tax_percent: '7.5', default_payment_terms_days: 14 })
       .eq('id', f.firmId)
-    const invoiceId = await mustCreateDraft(f, ids.clientId, { consultants: [] })
+    const invoiceId = await mustCreateDraft(f, ids.clientId)
     const { data } = await adminDb()
       .from('invoices')
       .select('status, currency, tax_percent::text, issue_date, due_date, subtotal::text')
       .eq('id', invoiceId)
       .single()
-    expect(data).toMatchObject({ status: 'draft', currency: 'EUR', tax_percent: '7.50', subtotal: '0.00' })
+    expect(data).toMatchObject({ status: 'draft', currency: 'EUR', tax_percent: '7.50', subtotal: '133.33' })
     const row = data as { issue_date: string; due_date: string }
     expect(Date.parse(row.due_date) - Date.parse(row.issue_date)).toBe(14 * 86_400_000)
-    expect(await lines(invoiceId)).toHaveLength(0)
   })
 
   it('rounding (Review Focus 4)', async () => {
@@ -284,6 +299,91 @@ describe('create_invoice_draft', () => {
     expect((data as { invoice_line_id: string | null }[]).every((e) => e.invoice_line_id === null)).toBe(
       true,
     )
+  })
+})
+
+describe('create_invoice_draft refuses empty drafts', () => {
+  it('no approved, uninvoiced hours and no manual lines: refused, no invoice row left', async () => {
+    const f = await newFirm()
+    const ids = await seedApprovedHours(f, { entries: [{ workDate: MON, hours: '8' }] })
+    const { data, error } = await createDraft(f, ids.clientId, { start: '2026-11-01', end: '2026-11-30' })
+    expect(data).toBeNull()
+    expect(text(error)).toContain('INVOICE_DRAFT_EMPTY')
+    expect(await invoiceCount(f.firmId)).toBe(0)
+  })
+
+  it('no consultants ticked and no manual lines: refused', async () => {
+    const f = await newFirm()
+    const ids = await seedApprovedHours(f, { entries: [{ workDate: MON, hours: '8' }] })
+    const { error } = await createDraft(f, ids.clientId, { consultants: [], manualLines: [] })
+    expect(text(error)).toContain('INVOICE_DRAFT_EMPTY')
+    expect(await invoiceCount(f.firmId)).toBe(0)
+  })
+
+  it('manual lines only: allowed, rounded like save_manual_line, totals with firm tax', async () => {
+    const f = await newFirm()
+    const ids = await seedApprovedHours(f, { entries: [{ workDate: MON, hours: '8' }] })
+    await setFirmTax(f.firmId, '8.25')
+    const invoiceId = await mustCreateDraft(f, ids.clientId, {
+      consultants: [],
+      manualLines: [
+        { description: '  Setup fee  ', quantity: '1', unit_price: '250' },
+        { description: 'Travel', quantity: '2.5', unit_price: '33.335' },
+      ],
+    })
+    expect(
+      (await lines(invoiceId)).map((l) => [l.kind, l.description, l.quantity, l.unit_price, l.amount, l.sort_order]),
+    ).toEqual([
+      ['manual', 'Setup fee', '1.00', '250.00', '250.00', 1],
+      ['manual', 'Travel', '2.50', '33.34', '83.35', 2],
+    ])
+    expect(await totals(invoiceId)).toMatchObject({ subtotal: '333.35', tax_amount: '27.50', total: '360.85' })
+  })
+
+  it('time and manual lines: time lines first, then manual lines in the order given', async () => {
+    const f = await newFirm()
+    const ids = await seedApprovedHours(f, { projectName: 'Rollout', entries: [{ workDate: MON, hours: '7.33' }] })
+    const invoiceId = await mustCreateDraft(f, ids.clientId, {
+      manualLines: [
+        { description: 'B fee', quantity: '1', unit_price: '10' },
+        { description: 'A fee', quantity: '1', unit_price: '5' },
+      ],
+    })
+    expect((await lines(invoiceId)).map((l) => [l.kind, l.description, l.sort_order])).toEqual([
+      ['time', 'Rollout', 1],
+      ['manual', 'B fee', 2],
+      ['manual', 'A fee', 3],
+    ])
+    expect((await totals(invoiceId)).subtotal).toBe('992.31')
+  })
+
+  it('bad manual lines are refused and leave no invoice', async () => {
+    const f = await newFirm()
+    const ids = await seedApprovedHours(f, { entries: [{ workDate: MON, hours: '8' }] })
+    const cases: [unknown, string][] = [
+      [{ description: 'Fee', quantity: '1', unit_price: '1' }, 'INVOICE_LINES_INVALID'],
+      [[{ description: '   ', quantity: '1', unit_price: '1' }], 'invoice_lines_description_chk'],
+      [[{ description: 'Fee', quantity: '0', unit_price: '1' }], 'invoice_lines_quantity_chk'],
+      [
+        Array.from({ length: 21 }, () => ({ description: 'Fee', quantity: '1', unit_price: '1' })),
+        'INVOICE_TOO_MANY_LINES',
+      ],
+    ]
+    for (const [manualLines, code] of cases) {
+      const { error } = await createDraft(f, ids.clientId, { manualLines })
+      expect(text(error)).toContain(code)
+    }
+    expect(await invoiceCount(f.firmId)).toBe(0)
+  })
+
+  it('consultants still cannot create drafts', async () => {
+    const f = await newFirm()
+    const ids = await seedApprovedHours(f, { entries: [{ workDate: MON, hours: '8' }] })
+    const { error } = await createDraft(f, ids.clientId, {
+      user: f.consultant,
+      manualLines: [{ description: 'Fee', quantity: '1', unit_price: '1' }],
+    })
+    expect(error?.code).toBe('42501')
   })
 })
 
@@ -593,7 +693,10 @@ describe('consultant filter', () => {
   it('create stores the selection it was given', async () => {
     const f = await newFirm()
     const ids = await seedApprovedHours(f, { entries: [{ workDate: MON, hours: '8' }] })
-    const invoiceId = await mustCreateDraft(f, ids.clientId, { consultants: [] })
+    const invoiceId = await mustCreateDraft(f, ids.clientId, {
+      consultants: [],
+      manualLines: [{ description: 'Fee', quantity: '1', unit_price: '10' }],
+    })
     expect(await filterOf(invoiceId)).toEqual([])
   })
 

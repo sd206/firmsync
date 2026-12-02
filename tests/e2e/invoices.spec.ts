@@ -175,6 +175,66 @@ test('preview a draft', async ({ page }) => {
   expect(res.headers()['content-type']).toContain('application/pdf')
 })
 
+test('the builder explains its scope and refuses an empty draft; a fee-only draft works', async ({ page }) => {
+  const f = await seed('Invoice Empty Firm')
+  await login(page, f.manager.email)
+  await page.goto(`/f/${f.firmId}/invoices/new`)
+  await expect(page.getByRole('heading', { name: 'New client invoice' })).toBeVisible()
+  await expect(page.getByTestId('invoice-scope')).toHaveText(
+    "An invoice bills one client's approved, uninvoiced hours for the period you choose, plus any manual lines (such as fees).",
+  )
+
+  // November has no approved hours for Acme.
+  await page.getByLabel('Client', { exact: true }).selectOption({ label: 'Acme Corp' })
+  await page.getByLabel('Period start').fill('2026-11-01')
+  await page.getByLabel('Period end').fill('2026-11-30')
+  await page.getByRole('button', { name: 'Find hours' }).click()
+  await expect(page.getByTestId('no-hours')).toContainText('No approved, uninvoiced hours for this client in that period.')
+  await expect(page.getByTestId('nothing-to-bill')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Create draft' })).toBeDisabled()
+  await expect(page.getByTestId('summary-total')).toHaveText('$0.00')
+
+  await page.getByRole('button', { name: 'Add manual line' }).click()
+  await page.getByLabel('Manual line 1 description').fill('Setup fee')
+  await page.getByLabel('Manual line 1 unit price').fill('250')
+  await expect(page.getByTestId('summary-manual')).toHaveText('1')
+  await expect(page.getByTestId('summary-subtotal')).toHaveText('$250.00')
+  await expect(page.getByTestId('summary-total')).toHaveText('$250.00')
+  await expect(page.getByTestId('nothing-to-bill')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Create draft' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Draft invoice' })).toBeVisible()
+  await expect(page.getByTestId('total')).toContainText('250.00')
+  const { count } = await adminDb().from('invoices').select('id', { count: 'exact', head: true }).eq('firm_id', f.firmId)
+  expect(count).toBe(1)
+})
+
+test('the builder summary follows the ticked consultants', async ({ page }) => {
+  const f = await seed('Invoice Summary Firm')
+  await adminDb().from('firms').update({ default_tax_percent: '10' }).eq('id', f.firmId)
+  await login(page, f.manager.email)
+  await page.goto(`/f/${f.firmId}/invoices/new`)
+  await findHours(page)
+  await expect(page.getByTestId('summary-consultants')).toHaveText('1 of 1')
+  await expect(page.getByTestId('summary-hours')).toHaveText('15.50')
+  await expect(page.getByTestId('summary-subtotal')).toHaveText('$2,066.62')
+  await expect(page.getByTestId('summary-discount')).toContainText('$0.00')
+  await expect(page.getByTestId('summary-tax')).toHaveText('$206.66')
+  await expect(page.getByTestId('summary-total')).toHaveText('$2,273.28')
+
+  await page.getByRole('checkbox', { name: 'Include Con Sultant' }).uncheck()
+  await expect(page.getByTestId('summary-consultants')).toHaveText('0 of 1')
+  await expect(page.getByTestId('summary-hours')).toHaveText('0.00')
+  await expect(page.getByTestId('summary-total')).toHaveText('$0.00')
+  await expect(page.getByRole('button', { name: 'Create draft' })).toBeDisabled()
+
+  await page.getByRole('checkbox', { name: 'Include Con Sultant' }).check()
+  await expect(page.getByTestId('summary-total')).toHaveText('$2,273.28')
+  await page.getByRole('button', { name: 'Create draft' }).click()
+  await expect(page.getByRole('heading', { name: 'Draft invoice' })).toBeVisible()
+  await expect(page.getByTestId('total')).toContainText('2,273.28')
+})
+
 test('consultant gets 404 on /invoices', async ({ page }) => {
   const f = await newFirm('Invoice Gate Firm')
   await login(page, f.consultant.email)

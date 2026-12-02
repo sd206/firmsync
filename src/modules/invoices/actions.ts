@@ -19,6 +19,7 @@ import {
   updatePeriod,
   voidInvoice,
 } from './data'
+import { parseBuilderManualLines } from './builder'
 import { generateAndStorePdf } from './pdf/storage'
 import { builderSchema, discountSchema, headerSchema, lineDescriptionSchema, manualLineSchema, periodSchema } from './schemas'
 
@@ -48,7 +49,14 @@ export async function createDraftAction(firmId: string, formData: FormData): Pro
     templateId: str(formData, 'templateId'),
   })
   if (!parsed.success) return fieldErrorsOf(parsed.error)
-  const result = await createDraft(db, firmId, { ...parsed.data, consultantIds: consultantsOf(formData) })
+  const all = (name: string) => formData.getAll(name).map((v) => (typeof v === 'string' ? v : ''))
+  const manual = parseBuilderManualLines(all('manualDescription'), all('manualQuantity'), all('manualUnitPrice'))
+  if (!manual.ok) return manual
+  const result = await createDraft(db, firmId, {
+    ...parsed.data,
+    consultantIds: consultantsOf(formData),
+    manualLines: manual.data,
+  })
   if (!result.ok) return result
   done(firmId, null, result)
   redirect(`/f/${firmId}/invoices/${result.data.id}`)

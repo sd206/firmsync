@@ -65,8 +65,11 @@ async function nextSeq(firmId: string): Promise<number> {
   return (data as { invoice_next_seq: number }).invoice_next_seq
 }
 
-/** Creates a draft (manager) for the client and period, issue date 2026-11-09. */
-async function draft(f: Firm, clientId: string): Promise<string> {
+/**
+ * Creates a draft (manager) for the client and period, issue date 2026-11-09.
+ * fee: also add a 'Setup fee' manual line of 1 x 250.50 (drafts need at least one line).
+ */
+async function draft(f: Firm, clientId: string, opts: { fee?: boolean } = {}): Promise<string> {
   const { data, error } = await f.manager.db.rpc('create_invoice_draft', {
     p_firm: f.firmId,
     p_client: clientId,
@@ -74,6 +77,7 @@ async function draft(f: Firm, clientId: string): Promise<string> {
     p_end: END,
     p_template: await defaultTemplateId(f.firmId),
     p_consultants: null,
+    p_manual_lines: opts.fee ? [{ description: 'Setup fee', quantity: '1', unit_price: '250.50' }] : [],
   })
   if (error || !data) throw new Error(`create_invoice_draft failed: ${error?.message}`)
   const { error: uErr } = await adminDb()
@@ -82,17 +86,6 @@ async function draft(f: Firm, clientId: string): Promise<string> {
     .eq('id', data as string)
   if (uErr) throw new Error(`invoice date update failed: ${uErr.message}`)
   return data as string
-}
-
-async function addManual(f: Firm, invoiceId: string) {
-  const { error } = await f.manager.db.rpc('save_manual_line', {
-    p_invoice: invoiceId,
-    p_line: null,
-    p_description: 'Setup fee',
-    p_quantity: '1',
-    p_unit_price: '250.50',
-  })
-  if (error) throw new Error(`save_manual_line failed: ${error.message}`)
 }
 
 async function newClient(firmId: string): Promise<string> {
@@ -183,7 +176,10 @@ describe('issue_invoice', () => {
   it('refuses an invoice with no lines', async () => {
     const f = await newFirm()
     await setNumbering(f.firmId, 41)
-    const invoiceId = await draft(f, await newClient(f.firmId))
+    // Drafts are created with a line; deleting it leaves an empty draft.
+    const invoiceId = await draft(f, await newClient(f.firmId), { fee: true })
+    const { data: fee } = await adminDb().from('invoice_lines').select('id').eq('invoice_id', invoiceId).single()
+    expect((await f.manager.db.rpc('delete_manual_line', { p_line: (fee as { id: string }).id })).error).toBeNull()
 
     const { error } = await issue(f, invoiceId)
     expect(text(error)).toContain('INVOICE_EMPTY')
@@ -300,8 +296,7 @@ describe('issue_invoice', () => {
     const clientId = await newClient(f.firmId)
     const drafts: string[] = []
     for (let i = 0; i < 5; i++) {
-      const id = await draft(f, clientId)
-      await addManual(f, id)
+      const id = await draft(f, clientId, { fee: true })
       drafts.push(id)
     }
 
@@ -340,8 +335,7 @@ describe('issue_invoice', () => {
       .select('id')
       .single()
     const clientId = (c as { id: string }).id
-    const invoiceId = await draft(f, clientId)
-    await addManual(f, invoiceId)
+    const invoiceId = await draft(f, clientId, { fee: true })
     expect((await issue(f, invoiceId)).error).toBeNull()
 
     await db.from('clients').update({ billing_address: '10 Moved Street' }).eq('id', clientId)
@@ -365,8 +359,7 @@ describe('issue_invoice', () => {
 
   it('carries a discount and manual lines through unchanged', async () => {
     const { f, ids } = await hoursFixture()
-    const invoiceId = await draft(f, ids.clientId)
-    await addManual(f, invoiceId)
+    const invoiceId = await draft(f, ids.clientId, { fee: true })
     const d = await f.manager.db.rpc('set_invoice_discount', {
       p_invoice: invoiceId,
       p_type: 'amount',
@@ -427,8 +420,7 @@ describe('issued invoices', () => {
   })
 
   it('cannot be voided while they have payments', async () => {
-    const other = await draft(f, await newClient(f.firmId))
-    await addManual(f, other)
+    const other = await draft(f, await newClient(f.firmId), { fee: true })
     expect((await issue(f, other)).error).toBeNull()
     await adminDb().from('invoices').update({ amount_paid: '10' }).eq('id', other)
 
@@ -478,7 +470,7 @@ describe('void_invoice', () => {
 
   it('refuses a draft', async () => {
     const f = await newFirm()
-    const invoiceId = await draft(f, await newClient(f.firmId))
+    const invoiceId = await draft(f, await newClient(f.firmId), { fee: true })
     const { error } = await f.manager.db.rpc('void_invoice', { p_invoice: invoiceId })
     expect(text(error)).toContain('INVOICE_STATE')
   })
@@ -494,8 +486,7 @@ describe('set_invoice_pdf', () => {
   it('saves a path inside the invoice folder of an issued invoice only', async () => {
     const f = await newFirm()
     const clientId = await newClient(f.firmId)
-    const draftId = await draft(f, clientId)
-    await addManual(f, draftId)
+    const draftId = await draft(f, clientId, { fee: true })
 
     const onDraft = await f.manager.db.rpc('set_invoice_pdf', {
       p_invoice: draftId,

@@ -41,7 +41,9 @@ export default async function TimesheetsPage({
             {queue.error}
           </p>
         ) : queue.data.length === 0 ? (
-          <p className="mt-2 text-sm">Nothing waiting for approval.</p>
+          <p className="mt-2 text-sm">
+            Nothing waiting for approval. Submitted weeks appear here once consultants submit them.
+          </p>
         ) : (
           <table className="mt-2 w-full text-left text-sm">
             <thead>

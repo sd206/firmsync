@@ -316,7 +316,14 @@ async function ensureLineInFirm(db: SupabaseClient, firmId: string, lineId: stri
 export async function createDraft(
   db: SupabaseClient,
   firmId: string,
-  input: { clientId: string; periodStart: string; periodEnd: string; templateId: string; consultantIds: string[] | null },
+  input: {
+    clientId: string
+    periodStart: string
+    periodEnd: string
+    templateId: string
+    consultantIds: string[] | null
+    manualLines?: { description: string; quantity: string; unitPrice: string }[]
+  },
 ): Promise<Result<{ id: string }>> {
   const { data, error } = await db.rpc('create_invoice_draft', {
     p_firm: firmId,
@@ -325,6 +332,11 @@ export async function createDraft(
     p_end: input.periodEnd,
     p_template: input.templateId,
     p_consultants: input.consultantIds,
+    p_manual_lines: (input.manualLines ?? []).map((l) => ({
+      description: l.description,
+      quantity: l.quantity,
+      unit_price: l.unitPrice,
+    })),
   })
   if (error || !data) return fail(mapDbError(error))
   return ok({ id: data as string })

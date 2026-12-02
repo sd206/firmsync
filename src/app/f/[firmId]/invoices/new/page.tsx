@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label'
 import { requireFirmRole } from '@/lib/auth/context'
 import { isIsoDate } from '@/lib/domain/dates'
 import { listClients } from '@/modules/clients/data'
+import { getFirm } from '@/modules/firms/data'
 import { listTemplates } from '@/modules/invoice-templates/data'
 import { listCandidates, type Candidate } from '@/modules/invoices/data'
 import { BuilderForm } from './builder-form'
@@ -30,11 +31,15 @@ export default async function NewInvoicePage({
   const { firmId } = await params
   const sp = await searchParams
   const { db } = await requireFirmRole(firmId, ['admin', 'manager'])
-  const [clients, templates] = await Promise.all([listClients(db, firmId), listTemplates(db, firmId)])
+  const [clients, templates, firm] = await Promise.all([
+    listClients(db, firmId),
+    listTemplates(db, firmId),
+    getFirm(db, firmId),
+  ])
   const defaults = previousMonth()
   const start = isIsoDate(one(sp.start)) ? one(sp.start) : defaults.start
   const end = isIsoDate(one(sp.end)) ? one(sp.end) : defaults.end
-  const loadError = !clients.ok ? clients.error : !templates.ok ? templates.error : null
+  const loadError = !clients.ok ? clients.error : !templates.ok ? templates.error : !firm.ok ? firm.error : null
   const clientList = clients.ok ? clients.data : []
   const templateList = templates.ok ? templates.data : []
   const clientId = clientList.some((c) => c.id === one(sp.client)) ? one(sp.client) : ''
@@ -55,7 +60,11 @@ export default async function NewInvoicePage({
       <Link href={`/f/${firmId}/invoices`} className="text-sm underline underline-offset-4">
         Invoices
       </Link>
-      <h1 className="mt-2 text-2xl font-semibold">New invoice</h1>
+      <h1 className="mt-2 text-2xl font-semibold">New client invoice</h1>
+      <p className="mt-2 text-sm text-muted-foreground" data-testid="invoice-scope">
+        An invoice bills one client&apos;s approved, uninvoiced hours for the period you choose, plus any manual lines
+        (such as fees).
+      </p>
 
       {loadError && (
         <p role="alert" className="mt-4 text-sm text-destructive">
@@ -110,7 +119,7 @@ export default async function NewInvoicePage({
           {candidateError}
         </p>
       )}
-      {candidates && (
+      {candidates && firm.ok && (
         <BuilderForm
           key={`${clientId}|${start}|${end}|${templateId}`}
           firmId={firmId}
@@ -119,6 +128,8 @@ export default async function NewInvoicePage({
           periodEnd={end}
           templateId={templateId}
           candidates={candidates}
+          currency={firm.data.currency}
+          taxPercent={firm.data.defaultTaxPercent}
         />
       )}
     </div>

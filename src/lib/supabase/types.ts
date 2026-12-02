@@ -1170,7 +1170,7 @@ isOneToOne: false
 { Args: { "p_admin": string,"p_name": string }; Returns: string
                            },
 "create_invoice_draft":
-{ Args: { "p_client": string,"p_consultants": (string)[],"p_end": string,"p_firm": string,"p_start": string,"p_template": string }; Returns: string
+{ Args: { "p_client": string,"p_consultants": (string)[],"p_end": string,"p_firm": string,"p_manual_lines"?: Json,"p_start": string,"p_template": string }; Returns: string
                            },
 "delete_attachment":
 { Args: { "p_attachment": string }; Returns: string
