@@ -1,5 +1,37 @@
 import { describe, expect, it } from 'vitest'
-import { formatMoney, formatMoneyCode, parseMoney, subtractMoney, sumMoney } from './money'
+import {
+  formatMoney,
+  formatMoneyCode,
+  multiplyMoney,
+  parseMoney,
+  percentOfMoney,
+  subtractMoney,
+  sumMoney,
+} from './money'
+
+describe('multiplyMoney', () => {
+  it('rounds the product to cents, half away from zero (as Postgres round(x, 2))', () => {
+    expect(multiplyMoney('7.33', '133.33')).toBe('977.31') // 977.3089
+    expect(multiplyMoney('15.50', '133.33')).toBe('2066.62') // 2066.615
+    expect(multiplyMoney('0.5', '0.01')).toBe('0.01') // 0.005
+    expect(multiplyMoney('1', '250')).toBe('250.00')
+    expect(multiplyMoney('0', '99.99')).toBe('0.00')
+    expect(multiplyMoney('-0.5', '0.01')).toBe('-0.01')
+  })
+  it('stays exact for large values', () => {
+    expect(multiplyMoney('9999999.99', '9999999999.99')).toBe('99999999899900000.00') // (1e7 - 0.01)(1e10 - 0.01) = ...900000.0001
+  })
+})
+
+describe('percentOfMoney', () => {
+  it('rounds amount * pct / 100 to cents, half away from zero', () => {
+    expect(percentOfMoney('977.31', '8.25')).toBe('80.63') // 80.628075
+    expect(percentOfMoney('879.58', '8.25')).toBe('72.57') // 72.56535
+    expect(percentOfMoney('100.00', '0')).toBe('0.00')
+    expect(percentOfMoney('0.10', '5')).toBe('0.01') // 0.005
+    expect(percentOfMoney('2066.62', '100')).toBe('2066.62')
+  })
+})
 
 describe('parseMoney', () => {
   it('canonicalises valid input', () => {
