@@ -81,7 +81,8 @@ test('import a statement, review each line, and re-upload without duplicates', a
 
   await page.goto(`/f/${f.firmId}/invoices/${inv.invoiceId}`)
   await expect(page.getByTestId('status')).toHaveText('Paid')
-  await page.goto(`/f/${f.firmId}/expenses`)
+  // The statement is dated November 2026; the list defaults to the current month, so lift the date bounds.
+  await page.goto(`/f/${f.firmId}/expenses?from=&to=`)
   await expect(page.getByRole('row', { name: /AWS EMEA/ })).toBeVisible()
 })
 
