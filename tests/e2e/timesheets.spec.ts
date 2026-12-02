@@ -291,3 +291,15 @@ test('manager dashboard shows the awaiting approval count and links to timesheet
   await card.getByRole('link', { name: 'Awaiting approval' }).click()
   await expect(page).toHaveURL(new RegExp(`/f/${f.firmId}/timesheets$`))
 })
+
+test('manager dashboard explains an empty approval queue', async ({ page }) => {
+  const f = await newFirm('Dash Empty Firm')
+  await login(page, f.manager.email)
+  await page.goto(`/f/${f.firmId}`)
+  await expect(page.getByTestId('awaiting-approval-count')).toHaveText('0')
+  const note = page.getByTestId('no-approvals')
+  await expect(note).toContainText('Submitted weeks appear here once consultants submit them.')
+  await note.getByRole('link', { name: 'Timesheet approvals' }).click()
+  await expect(page).toHaveURL(new RegExp(`/f/${f.firmId}/timesheets$`))
+  await expect(page.getByText('Nothing waiting for approval. Submitted weeks appear here once consultants submit them.')).toBeVisible()
+})

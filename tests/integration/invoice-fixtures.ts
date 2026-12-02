@@ -176,16 +176,9 @@ export async function createManualDraft(
     p_end: '2026-10-31',
     p_template: (tpl as { id: string }).id,
     p_consultants: [],
+    p_manual_lines: [{ description: 'Fee', quantity: '1', unit_price: String(amount) }],
   })
   if (error || !invoiceId) throw new Error(`create_invoice_draft failed: ${error?.message}`)
-  const { error: lErr } = await f.manager.db.rpc('save_manual_line', {
-    p_invoice: invoiceId,
-    p_line: null,
-    p_description: 'Fee',
-    p_quantity: 1,
-    p_unit_price: amount,
-  })
-  if (lErr) throw new Error(`save_manual_line failed: ${lErr.message}`)
   return { invoiceId: invoiceId as string, clientId: client.id }
 }
 

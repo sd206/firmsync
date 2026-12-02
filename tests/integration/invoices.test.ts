@@ -140,7 +140,23 @@ describe('invoices data', () => {
   })
 
   it('maps data errors', async () => {
-    const empty = must(await createDraft(f.manager.db, f.firmId, { clientId, periodStart: '2026-01-01', periodEnd: '2026-01-31', templateId, consultantIds: null })).id
+    const january = { clientId, periodStart: '2026-01-01', periodEnd: '2026-01-31', templateId, consultantIds: null }
+    expect(await createDraft(f.manager.db, f.firmId, january)).toEqual({
+      ok: false,
+      error:
+        "There's nothing to bill: no approved, uninvoiced hours are included and there are no manual lines. Include a consultant's hours or add a manual line.",
+    })
+
+    // A fee-only draft is allowed; once its only line is deleted, issuing is refused.
+    const empty = must(
+      await createDraft(f.manager.db, f.firmId, {
+        ...january,
+        manualLines: [{ description: 'Retainer', quantity: '1.00', unitPrice: '500.00' }],
+      }),
+    ).id
+    const detail = must(await getInvoice(f.manager.db, f.firmId, empty))
+    expect(detail.lines.map((l) => [l.kind, l.description, l.amount])).toEqual([['manual', 'Retainer', '500.00']])
+    must(await deleteManualLine(f.manager.db, f.firmId, detail.lines[0].id))
     expect(await issueInvoice(f.manager.db, f.firmId, empty)).toEqual({ ok: false, error: 'Add at least one line before issuing.' })
     must(await deleteDraft(f.manager.db, f.firmId, empty))
     expect(await getInvoice(f.manager.db, f.firmId, empty)).toEqual({ ok: false, error: 'Invoice not found.' })
@@ -205,12 +221,17 @@ describe('invoice PDF storage', () => {
 
   // Hours are consumed by the first issue, so later invoices bill a manual line instead.
   const issued = async (period: [string, string] = ['2026-01-01', '2026-01-31']) => {
+    const fee = period[0] !== START ? [{ description: 'Fee', quantity: '1.00', unitPrice: '10.00' }] : []
     const id = must(
-      await createDraft(f.manager.db, f.firmId, { clientId, periodStart: period[0], periodEnd: period[1], templateId, consultantIds: null }),
+      await createDraft(f.manager.db, f.firmId, {
+        clientId,
+        periodStart: period[0],
+        periodEnd: period[1],
+        templateId,
+        consultantIds: null,
+        manualLines: fee,
+      }),
     ).id
-    if (period[0] !== START) {
-      must(await saveManualLine(f.manager.db, f.firmId, id, { lineId: null, description: 'Fee', quantity: '1', unitPrice: '10.00' }))
-    }
     must(await issueInvoice(f.manager.db, f.firmId, id))
     return id
   }

@@ -33,6 +33,24 @@ export function sumMoney(values: string[]): string {
   return fromCents(values.reduce((acc, v) => acc + toCents(v), ZERO))
 }
 
+/** n / d rounded half away from zero (Postgres round() on numeric); d > 0. */
+function divRound(n: bigint, d: bigint): bigint {
+  const neg = n < ZERO
+  const abs = neg ? -n : n
+  const q = (abs + d / BigInt(2)) / d
+  return neg ? -q : q
+}
+
+/** Exact round(a * b, 2) on 2-dp decimal strings (e.g. hours x rate), as Postgres computes it. */
+export function multiplyMoney(a: string, b: string): string {
+  return fromCents(divRound(toCents(a) * toCents(b), HUNDRED))
+}
+
+/** Exact round(amount * percent / 100, 2) on 2-dp decimal strings (e.g. tax), as Postgres computes it. */
+export function percentOfMoney(amount: string, percent: string): string {
+  return fromCents(divRound(toCents(amount) * toCents(percent), HUNDRED * HUNDRED))
+}
+
 function fromCents(diff: bigint): string {
   const neg = diff < ZERO
   const abs = neg ? -diff : diff

@@ -106,6 +106,14 @@ export default async function FirmDashboard({ params }: { params: Promise<{ firm
               </dd>
             </div>
           </dl>
+          {summary.data.awaitingApproval === 0 && (
+            <p className="mt-3 text-sm" data-testid="no-approvals">
+              Nothing awaiting approval. Submitted weeks appear here once consultants submit them.{' '}
+              <Link href={`/f/${firmId}/timesheets`} className="underline underline-offset-4">
+                Timesheet approvals
+              </Link>
+            </p>
+          )}
           <dl className="mt-4 grid grid-cols-2 gap-4 text-sm">
             <div className="rounded border p-3" data-testid="outstanding">
               <dt className="text-muted-foreground">

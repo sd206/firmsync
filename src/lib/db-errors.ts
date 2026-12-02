@@ -43,6 +43,13 @@ const BY_MATCH: [string, string][] = [
   ['INVOICE_NOT_FOUND', 'Invoice not found.'],
   ['INVOICE_STATE', "This invoice can't be changed in its current state."],
   ['INVOICE_EMPTY', 'Add at least one line before issuing.'],
+  [
+    'INVOICE_DRAFT_EMPTY',
+    "There's nothing to bill: no approved, uninvoiced hours are included and there are no manual lines. Include a consultant's hours or add a manual line.",
+  ],
+  ['INVOICE_LINES_INVALID', 'Check the manual lines and try again.'],
+  ['INVOICE_TOO_MANY_LINES', 'A new invoice can have up to 20 manual lines. Add more on the draft.'],
+  ['invoice_lines_money_chk', "Prices and amounts can't be negative."],
   ['INVOICE_STALE', 'Hours changed since this draft was built. Regenerate the lines, then issue.'],
   ['INVOICE_HAS_PAYMENTS', "This invoice has payments, so it can't be voided."],
   ['LINE_NOT_MANUAL', 'Only manual lines can be changed this way.'],
