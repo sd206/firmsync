@@ -1,8 +1,10 @@
 import { requireFirmRole } from '@/lib/auth/context'
 import { AccountMenu } from '@/components/account-menu'
+import { HelpMenu } from '@/components/help-menu'
 import type { FirmRole } from '@/lib/db-types'
 import { newInboxCount } from '@/modules/bill-inbox/data'
 import { getStorageStatus } from '@/modules/storage/data'
+import { helpCentreUrl } from '@/modules/support/context'
 import { FirmNav, type NavEntry } from './firm-nav'
 import { StorageBanner } from './storage-banner'
 
@@ -98,7 +100,10 @@ export default async function FirmLayout({
       <header className="bg-brand px-6 print:hidden py-3 text-brand-foreground">
         <div className="flex items-center justify-between">
           <span className="font-semibold">{firmName}</span>
-          <AccountMenu email={email} role={role} />
+          <div className="flex items-center gap-1">
+            <HelpMenu firmId={firmId} helpUrl={helpCentreUrl(process.env.NEXT_PUBLIC_HELP_URL)} />
+            <AccountMenu email={email} role={role} />
+          </div>
         </div>
         <FirmNav entries={navFor(role, base, inboxCount)} home={base} />
       </header>

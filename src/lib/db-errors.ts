@@ -151,6 +151,11 @@ const BY_MATCH: [string, string][] = [
   ['invoice_emails_', 'Check the recipients, subject and message.'],
   ['firms_invoice_email_subject_chk', 'Keep the email subject to one line of up to 200 characters.'],
   ['firms_invoice_email_body_chk', 'Keep the email message to 5,000 characters or fewer.'],
+  ['SUPPORT_LIMIT_USER', "You've sent 5 support requests in the last hour. Please wait a while before sending another."],
+  ['SUPPORT_LIMIT_FIRM', 'Your firm has sent 20 support requests today. Please try again tomorrow.'],
+  ['SUPPORT_SUBJECT_INVALID', 'Enter a subject of up to 150 characters, on one line.'],
+  ['SUPPORT_MESSAGE_INVALID', 'Enter a message of up to 5,000 characters.'],
+  ['SUPPORT_STATE', 'This request was already recorded.'],
 ]
 
 /**

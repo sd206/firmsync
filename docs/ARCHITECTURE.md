@@ -31,7 +31,7 @@ flowchart LR
 | **Supabase Postgres** | Holds all data and most business rules: row-level security for tenant isolation, plus about 140 database functions (mostly `security definer`) for every multi-step change (issuing an invoice, approving a timesheet, recording a payment and so on). |
 | **Supabase Auth** | Email and password, magic links and invites. Public sign-up is disabled, so users only join by invitation. |
 | **Supabase Storage** | One private bucket, `firm-files` (10 MB per file), for logos, invoice PDFs, payment and expense files, vendor-bill files and bill-inbox attachments. |
-| **Resend** | Receives email sent to each firm's bill-inbox address and posts it to the app; sends invoice emails and storage warnings (`src/lib/email/send.ts`; local Mailpit in development and e2e). |
+| **Resend** | Receives email sent to each firm's bill-inbox address and posts it to the app; sends invoice emails, storage warnings and Contact support requests (`src/lib/email/send.ts`; local Mailpit in development and e2e). |
 
 Production uses the Supabase project `consult-flow`. Local development runs the whole Supabase stack in Docker (ports moved up by 100, so 54421 to 54424).
 
@@ -225,6 +225,10 @@ flowchart LR
 
 `invoice_emails` is the history (audited, readable by admins and managers, no direct writes). The firm's default wording is `firms.invoice_email_subject` / `invoice_email_body` (null = built-in default). Sending doesn't change the invoice status and stores no files.
 
+### 6.1b Contact support
+
+The Help menu (every role) links to the help centre (`NEXT_PUBLIC_HELP_URL`) and to `/f/{firmId}/support?from=<path>`. On sending, `support_request_create` (security definer; any member; 5 per user an hour and 20 per firm a day, serialised with advisory locks) stores the request in `support_requests`, the server action emails it to `SUPPORT_EMAIL` from `NOTIFY_FROM` with Reply-To the user (request id as the idempotency key), and `support_request_finish` records `sent` or `failed`. The firm, user, role, page (`/f/…` paths only), browser (from the request's User-Agent header) and time go with it. Firm members have no access to the table at all; the owner reads it through the Supabase dashboard. Design: `docs/superpowers/specs/2026-12-01-help-menu-support-form-design.md`.
+
 ### 6.2 Vendor bills and the bill inbox
 
 ```mermaid
@@ -306,7 +310,7 @@ Every report has a CSV download from a `csv/route.ts` beside its page. The CSVs 
 | Migrations | `npm run db:reset` / `npx supabase migration up` | `npx supabase db push --linked` (dry run first, applied deliberately) |
 | Email | Mailpit (:54424) | Custom SMTP for auth; Resend for the inbound bill inbox |
 
-**Environment variables:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `NEXT_PUBLIC_SITE_URL`, for the bill inbox `RESEND_API_KEY`, `RESEND_INBOUND_SECRET` and `INBOUND_DOMAINS`, optionally `NOTIFY_FROM` for storage warning emails, and `INVOICE_EMAIL_FROM` (falls back to the address in `NOTIFY_FROM`) for emailing invoices; locally `EMAIL_TRANSPORT=mailpit` sends all app email to Mailpit. Without a from address, Email invoice is shown disabled. Without the bill-inbox variables, that feature switches itself off: the webhook answers 503 and Settings says the inbox isn't set up.
+**Environment variables:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `NEXT_PUBLIC_SITE_URL`, for the bill inbox `RESEND_API_KEY`, `RESEND_INBOUND_SECRET` and `INBOUND_DOMAINS`, optionally `NOTIFY_FROM` for storage warning emails, `INVOICE_EMAIL_FROM` (falls back to the address in `NOTIFY_FROM`) for emailing invoices, `SUPPORT_EMAIL` (the mailbox Contact support requests go to, sent from `NOTIFY_FROM`) and `NEXT_PUBLIC_HELP_URL` (Help › Help centre; hidden when unset, built in at build time); locally `EMAIL_TRANSPORT=mailpit` sends all app email to Mailpit. Without a from address, Email invoice is shown disabled; without `SUPPORT_EMAIL` or `NOTIFY_FROM`, the Contact support form is. Without the bill-inbox variables, that feature switches itself off: the webhook answers 503 and Settings says the inbox isn't set up.
 
 **Host-neutral:** no host is written into the code (a unit test checks `src/`). Links in emails come from `siteUrl()` (`NEXT_PUBLIC_SITE_URL`, which must be an `https://` origin when `VERCEL_ENV=production`); the auth routes redirect to the request's own origin. Moving to `app.veritreo.com` is configuration only: see the runbook in `docs/superpowers/specs/2026-11-18-custom-domain-design.md`.
 

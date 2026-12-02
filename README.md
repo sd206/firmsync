@@ -156,6 +156,14 @@ Payment and expense files are uploaded from the browser straight to storage unde
 - **Setup › Storage** (`/f/{firmId}/settings/storage`, admins and managers): usage, a breakdown by type, and every file, largest or oldest first, linked to its record. Admins can select payment, expense and vendor files and delete them (this can't be undone). Invoice PDFs and the logo can't be deleted there; Bill-inbox files go when their inbox item is handled.
 - **Warning email:** sent through Resend only when `NOTIFY_FROM` (for example `VeriTreo <alerts@yourdomain.com>`) and `RESEND_API_KEY` are set (locally, `EMAIL_TRANSPORT=mailpit` sends it to Mailpit instead). Resend only sends from a domain verified in your Resend account, so leave `NOTIFY_FROM` unset until you have one; the banners still work.
 
+## Help and Contact support
+
+- **Help menu** (top right, every role): **Help centre** opens `NEXT_PUBLIC_HELP_URL` in a new tab (the item is hidden when it is unset; being a `NEXT_PUBLIC_` variable it is built into the app, so a change needs a redeploy), and **Contact support** opens `/f/{firmId}/support`, passing the page the user was on.
+- **Contact support** (admins, managers and consultants): a subject (up to 150 characters) and a message (up to 5,000). The page lists what is sent with it: the firm's name and id, the user's email and role, the page they came from (only a path inside the app, `/f/…`), their browser and the time.
+- **Stored first, then emailed:** each request is stored in `support_requests` by `support_request_create`, then emailed to `SUPPORT_EMAIL` from `NOTIFY_FROM`, with Reply-To the user's email and the subject `Support: <subject> — <firm name>` ("[TEST] " in front on the Test site). The email's outcome is recorded as `sent` or `failed`; when it fails the user is still told the request was received. Firm members can't read the table; the owner reads it in the Supabase dashboard (Table Editor › `support_requests`, or SQL such as `select * from support_requests where email_status = 'failed'`).
+- **Limits:** 5 requests per user per hour and 20 per firm per day, with a friendly message when reached.
+- **Setup:** needs `SUPPORT_EMAIL`, `NOTIFY_FROM` and `RESEND_API_KEY` (locally, `EMAIL_TRANSPORT=mailpit` instead of the key; the e2e tests do this). Without them the form is shown disabled with "The support form isn't set up yet."
+
 ## Bill inbox (Resend)
 
 Each firm can turn on one address, `bills-<code>@<domain>` (Settings › Bill inbox; admins only). Mail sent to it appears in Billing › Bill inbox with its PDF and image files (up to 10 per email). From there a manager can Create bill, Ignore or Mark duplicate. Nothing is ever turned into a bill automatically.

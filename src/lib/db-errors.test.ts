@@ -27,6 +27,11 @@ describe('mapDbError', () => {
   const cases: [string, Parameters<typeof mapDbError>[0], string][] = [
     ['firm_members_firm_user_key', unique('firm_members_firm_user_key'), 'That person is already a member of this firm.'],
     ['LAST_ADMIN', { code: 'P0001', message: 'LAST_ADMIN' }, 'A firm needs at least one Admin.'],
+    ['SUPPORT_LIMIT_USER', { code: 'P0001', message: 'SUPPORT_LIMIT_USER' }, "You've sent 5 support requests in the last hour. Please wait a while before sending another."],
+    ['SUPPORT_LIMIT_FIRM', { code: 'P0001', message: 'SUPPORT_LIMIT_FIRM' }, 'Your firm has sent 20 support requests today. Please try again tomorrow.'],
+    ['SUPPORT_SUBJECT_INVALID', { code: 'P0001', message: 'SUPPORT_SUBJECT_INVALID' }, 'Enter a subject of up to 150 characters, on one line.'],
+    ['SUPPORT_MESSAGE_INVALID', { code: 'P0001', message: 'SUPPORT_MESSAGE_INVALID' }, 'Enter a message of up to 5,000 characters.'],
+    ['SUPPORT_STATE', { code: 'P0001', message: 'SUPPORT_STATE' }, 'This request was already recorded.'],
     ['BILL_CONTRACTOR_OVERLAP', { code: 'P0001', message: 'BILL_CONTRACTOR_OVERLAP', details: 'B-7' }, 'A contractor line overlaps bill B-7 for the same consultant, period and project.'],
     ['BILL_LINES_OVERLAP', { code: 'P0001', message: 'BILL_LINES_OVERLAP' }, 'Two contractor lines on this bill cover the same consultant, period and project.'],
     ['BILL_LINE_CLIENT', { code: 'P0001', message: 'BILL_LINE_CLIENT' }, "A contractor line's project belongs to another client. Choose the project's client, or no project."],
