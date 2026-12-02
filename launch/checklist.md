@@ -11,8 +11,8 @@ Everything that has to be true on launch day: VeriTreo on its own domain, with t
    Founding prices, $100 referral credit, partner codes and Platform › Partners, sign-up safeguards. Needs: you create a Stripe account (test mode first).
 2. Part 3 — read-only mode and data deletion — Owner: Developer · Depends: 1 · Status: Not started
    Also: `invoice_email_start` must refuse firms that aren't paying or are read-only (left for this item by item 22).
-3. In-app Help menu and Contact support form — Owner: Developer · Depends: — · Status: Not started
-   Help-centre link; the form emails `support@` with firm, user, page and browser.
+3. In-app Help menu and Contact support form — Owner: Developer · Depends: — · Status: In progress
+   Help-centre link; the form emails `support@` with firm, user, page and browser. Design: `docs/superpowers/specs/2026-12-01-help-menu-support-form-design.md`. Being built on `feat/help-menu-support-form` (2026-12-02).
 4. Custom-domain readiness — Owner: Developer · Depends: — · Status: Done
    App works on `app.<domain>`; sign-in redirect URLs, email links and `NEXT_PUBLIC_SITE_URL` switch by configuration.
 22. Email invoices from the app — Owner: Developer · Depends: — (sending from the real domain needs 11) · Status: Done
@@ -34,6 +34,9 @@ Everything that has to be true on launch day: VeriTreo on its own domain, with t
 28. Contractor bill true-up in the P&L — Owner: Developer · Depends: 24 · Status: Done
    Contractor cost stays counted when time is approved (hours × cost rate). When a contractor's bill is approved, any difference from the approved hours' cost is counted as a "contractor cost adjustment" on the bill date, against its project or client; bill lines for contractors without timesheets count in full on approval. Built and merged locally 2026-11-19 (all gates green, Reviewer clean). Follow-ups merged locally 2026-11-19 (old contractor-check function kept for the deploy gap, backfill checked on existing bills; all gates green, Reviewer clean). Live on Test since 2026-11-19 (migration 051 applied, code pushed). Minor later: voided old bills say "approved before contractor true-up"; a later release drops the old function.
 
+30. Fixes from tester feedback (Lanternhook, 2026-11-22) — Owner: Developer · Depends: — · Status: Waiting on you
+   New invoice drafts must have at least one line (no more $0 drafts); manual lines on the new-invoice page for fee-only invoices; clearer heading and a live total before creating; clearer empty message on approvals. Built on `fix/invoice-tester-feedback` (2026-12-01; all gates green: 412 unit, 554 integration, 130 e2e; Reviewer: no blocking or important findings). Left for you: yes to merge into main, then migration 053 on Test (dry run, your yes) before pushing the code. Bulk invoicing from the feedback is not in this item.
+
 29. Consultant pay rate and "My hours and pay" — Owner: Developer · Depends: 28 · Status: Done
    Pay rate (today's cost rate, renamed) and Paid through (Paid directly or Their employer) on each consultant; a consultant page with approved hours by period and status, plus own pay rate and gross amount for directly paid consultants. No pay-run export or payroll processing. Built and merged locally 2026-11-19 (design approved; all gates green: 396 unit, 548 integration, 127 e2e; Reviewer clean). Live on Test since 2026-11-19 (migration 052 applied, code pushed).
 
@@ -45,8 +48,8 @@ Everything that has to be true on launch day: VeriTreo on its own domain, with t
    Framer plan with a custom domain; brand colours and logo shared with the app.
 7. Terms and privacy pages — Owner: Website & copy writer + You · Depends: 14 · Status: Not started
    Placeholders until the lawyer-reviewed wording exists.
-8. Comparison pages (vs. BigTime; vs. Harvest + QuickBooks) — Owner: Website & copy writer · Depends: — · Status: Not started
-   Starts with a check of competitors' current prices.
+8. Comparison pages (vs. BigTime; vs. Harvest + QuickBooks) — Owner: Website & copy writer · Depends: — · Status: Done
+   Drafts in `marketing/website/compare-*.md` (2026-12-01, merged locally). Competitor prices to confirm before publishing (BigTime's isn't public); you place them in Framer with the rest of the site (6).
 9. About 15 help-centre articles as a Framer import file — Owner: Support writer · Depends: 3 · Status: Not started
    You import them into Framer's CMS.
 
@@ -60,13 +63,15 @@ Everything that has to be true on launch day: VeriTreo on its own domain, with t
 13. Prod site on `app.veritreo.com` — Owner: You + Launch manager · Depends: 4, 10, 12, 26 · Status: Not started
     New Vercel project (Pro; deploys from `release`) and new Supabase project `veritreo-prod` (Pro): all migrations applied (dry run, then your yes), auth URLs, templates and SMTP, platform-owner login, live keys, Resend sender and bill inbox, `app.veritreo.com`. Runbook: `docs/superpowers/specs/2026-11-18-custom-domain-design.md` plus the launch manager's step-by-step guide.
 14. Terms of service, privacy policy, CPA partner agreement — Owner: You (lawyer) · Depends: — · Status: Waiting on you
-    The writer can prepare first drafts for the lawyer.
+    First drafts for the lawyer in `marketing/legal/` (2026-12-01, merged locally), with `questions-for-lawyer.md`. Left for you: company details, a lawyer's review, and the answers to those questions.
 
 ## Marketing
 
 15. Positioning one-pager (who, problem, promise, proof) — Owner: Website & copy writer · Depends: — · Status: Done
-16. LinkedIn plan, first 8 posts, outreach templates — Owner: Website & copy writer · Depends: 15 · Status: Not started
-17. CPA partner kit (one-pager, referral link instructions, client email) — Owner: Website & copy writer · Depends: 15 · Status: Not started
+16. LinkedIn plan, first 8 posts, outreach templates — Owner: Website & copy writer · Depends: 15 · Status: Done
+    Drafts in `marketing/linkedin/` (2026-12-01, merged locally). Nothing posted; you post them, after filling in the founder story and launch dates.
+17. CPA partner kit (one-pager, referral link instructions, client email) — Owner: Website & copy writer · Depends: 15 · Status: Done
+    Drafts in `marketing/cpa-partner-kit/` (2026-12-01, merged locally). The 20% referral share waits on the lawyer's answer about CPA rules (item 14).
 18. Launch announcement (email and LinkedIn) — Owner: Website & copy writer · Depends: 15 · Status: Not started
 
 ## Go-live
