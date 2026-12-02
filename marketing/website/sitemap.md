@@ -18,8 +18,8 @@ Sources: prices and offers from `launch/decisions.md`; features from `README.md`
 | Help article | `/help/<article-slug>` | Framer CMS article page. | Item 9 (Support writer) | Not in this item |
 | Terms of service | `/terms` | Legal. | Item 7 | Not in this item; footer link only |
 | Privacy policy | `/privacy` | Legal. | Item 7 | Not in this item; footer link only |
-| Comparison: VeriTreo vs BigTime | `/compare/bigtime` | Search content. | Item 8 | Not in this item; footer link once written |
-| Comparison: VeriTreo vs Harvest + QuickBooks | `/compare/harvest-quickbooks` | Search content. | Item 8 | Not in this item; footer link once written |
+| Comparison: VeriTreo vs BigTime | `/compare/bigtime` | Search content: a fair comparison of price and scope. | `compare-bigtime.md` (item 8) | Draft; competitor facts checked 2026-12-01; owner to approve; footer link once published |
+| Comparison: VeriTreo vs Harvest + QuickBooks | `/compare/harvest-quickbooks` | Search content: what VeriTreo replaces (Harvest) and doesn't (the books). | `compare-harvest-quickbooks.md` (item 8) | Draft; competitor facts checked 2026-12-01; owner to approve; footer link once published |
 | Not found | `/404` | Framer's 404 page: "We can't find that page." Buttons: [Go to the home page](/) · [Visit the help centre](/help). | This file | Ready to place |
 
 **Owner decision:** the help centre at `/help` (assumed throughout). Alternatives: `/support` or a `help.veritreo.com` subdomain. `/help` keeps it in the same Framer project and the same domain as the rest of the site.
