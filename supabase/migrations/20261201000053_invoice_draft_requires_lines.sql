@@ -48,8 +48,12 @@ begin
     raise exception 'permission denied' using errcode = '42501';
   end if;
 
-  if jsonb_typeof(v_lines) <> 'array'
-     or exists (select 1 from jsonb_array_elements(v_lines) e where jsonb_typeof(e) <> 'object') then
+  -- Two steps: SQL doesn't promise to short-circuit OR, and
+  -- jsonb_array_elements raises on a non-array.
+  if jsonb_typeof(v_lines) <> 'array' then
+    raise exception 'INVOICE_LINES_INVALID' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from jsonb_array_elements(v_lines) e where jsonb_typeof(e) <> 'object') then
     raise exception 'INVOICE_LINES_INVALID' using errcode = 'P0001';
   end if;
   if jsonb_array_length(v_lines) > 20 then

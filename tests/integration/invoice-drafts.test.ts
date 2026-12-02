@@ -362,6 +362,7 @@ describe('create_invoice_draft refuses empty drafts', () => {
     const ids = await seedApprovedHours(f, { entries: [{ workDate: MON, hours: '8' }] })
     const cases: [unknown, string][] = [
       [{ description: 'Fee', quantity: '1', unit_price: '1' }, 'INVOICE_LINES_INVALID'],
+      [['Fee'], 'INVOICE_LINES_INVALID'],
       [[{ description: '   ', quantity: '1', unit_price: '1' }], 'invoice_lines_description_chk'],
       [[{ description: 'Fee', quantity: '0', unit_price: '1' }], 'invoice_lines_quantity_chk'],
       [

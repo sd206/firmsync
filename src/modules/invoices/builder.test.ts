@@ -20,6 +20,10 @@ describe('parseBuilderManualLines', () => {
     })
   })
 
+  it('an untouched row (only the default quantity) counts as blank', () => {
+    expect(parseBuilderManualLines([''], ['1'], [''])).toEqual({ ok: true, data: [] })
+  })
+
   it('no rows is an empty list', () => {
     expect(parseBuilderManualLines([], [], [])).toEqual({ ok: true, data: [] })
   })

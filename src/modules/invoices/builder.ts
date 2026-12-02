@@ -10,7 +10,7 @@ export type BuilderManualLine = { description: string; quantity: string; unitPri
 
 /**
  * The builder's manual-line rows (parallel form arrays) as validated lines.
- * Rows left completely blank are skipped; any other row must be a valid line.
+ * Rows with no description and no unit price are skipped; any other row must be a valid line.
  */
 export function parseBuilderManualLines(
   descriptions: string[],
@@ -21,7 +21,8 @@ export function parseBuilderManualLines(
   const rows = Math.max(descriptions.length, quantities.length, unitPrices.length)
   for (let i = 0; i < rows; i++) {
     const row = { description: descriptions[i] ?? '', quantity: quantities[i] ?? '', unitPrice: unitPrices[i] ?? '' }
-    if (!row.description.trim() && !row.quantity.trim() && !row.unitPrice.trim()) continue
+    // The quantity starts at 1, so a row with no description and no price is an untouched row.
+    if (!row.description.trim() && !row.unitPrice.trim()) continue
     const parsed = manualLineSchema.safeParse(row)
     if (!parsed.success) return fail(`Manual line ${i + 1}: ${parsed.error.issues[0]?.message ?? 'Check this line.'}`)
     lines.push(parsed.data)
